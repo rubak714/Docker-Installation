@@ -1,157 +1,60 @@
-# Docker-Installation
+# 🐳 Is Docker ready on my Ubuntu VM?
 
-#### Docker Installation Guide for Ubuntu Virtual Machine
+**I can see the Docker version. Why won't my project run?** This small lab checks the four pieces I need before trying a container exercise.
 
-## Simplified Docker Installation
+[![Docker preflight](https://github.com/rubak714/Docker-Installation/actions/workflows/check.yml/badge.svg)](https://github.com/rubak714/Docker-Installation/actions/workflows/check.yml)
 
-This is an easier and faster method for beginners to install Docker using Ubuntu's default package manager.
+## 🌍 The real problem, and who it helps
 
----
+A teammate installs Docker and gets a version number. The next command fails. Before reinstalling everything, check whether the client can reach the engine and find both plugins.
 
-## Step-by-Step: Easy Docker Installation
+## 🧒 How I would explain it to a 10-year-old
 
-### Step 1: Update System
+Imagine calling a pizza shop. You can have the phone number even when the shop is closed. Docker's command line is the number. The engine is the kitchen. Compose reads a whole order and Buildx helps prepare the images.
 
-```bash
-sudo apt update
-sudo apt upgrade -y
-```
+## 🧩 How it works
 
-### Step 2: Install Docker (Community Version)
+| Check | Question | If it fails |
+|---|---|---|
+| `docker --version` | Can this shell find and run the CLI? | Check installation and PATH. |
+| `docker version` | Can this client reach its configured engine? | Inspect `docker context show` and the engine's status. |
+| `docker compose version` | Is the Compose plugin available? | Check the Compose plugin package. |
+| `docker buildx version` | Is the Buildx plugin available? | Check the Buildx plugin package. |
 
-```bash
-sudo apt install docker.io -y
-```
+## 🚀 Try it yourself
 
-This installs:
-
-* Docker Engine (docker service)
-* Docker CLI (command-line interface)
-
-### Step 3: Enable and Start Docker Service
+Use a personal Ubuntu VM with Python 3.10+ and a local Docker context. Start inside the cloned repository.
 
 ```bash
-sudo systemctl enable docker
-sudo systemctl start docker
+python3 -m unittest -v
+python3 check_docker.py
 ```
 
-* `enable`: Ensures Docker starts at boot
-* `start`: Launches the Docker service now
+[The script](check_docker.py) only asks for versions. It launches no containers, displays no daemon details and changes no permissions. A missing CLI stops later checks. If the engine is unavailable, the plugins are still checked. Exit code 0 means all four checks passed. Code 1 means at least one needs attention.
 
-### Step 4: Check Docker Version
+### Installing Docker on a fresh VM
 
-```bash
-docker --version
-```
+1. Check the Ubuntu release and architecture using `cat /etc/os-release` and `dpkg --print-architecture`.
+2. Follow [Docker's Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository) for the current supported releases, repository signing key and package source. Choose one package source. Review existing packages before making changes.
+3. For that repository the package set is `docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`. Review the package manager's proposed changes.
+4. Repeat the preflight as the intended user. On permission errors, review the [Linux access guidance](https://docs.docker.com/engine/install/linux-postinstall/). Membership in the Docker group grants root-level privileges. Do not open the socket to everyone.
 
-### Step 5: Test Docker
+## 📊 Results and limits
 
-```bash
-sudo docker run hello-world
-```
+[Four tests](test_check_docker.py) exercise a missing client, an unavailable engine, a timeout and the exact read-only commands. [CI](.github/workflows/check.yml) also runs the real preflight on an Ubuntu runner with Docker already installed. This still leaves a fresh installation and an actual image build to check separately.
 
-This downloads a test container and prints a success message if Docker is working.
+## 🌱 What I learned, and my proof
 
-### (Optional) Step 6: Use Docker Without sudo
+A version string answers one question. It takes a server check to know whether the engine responds.
 
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
-
-Now you can just type `docker` instead of `sudo docker`.
-
----
-
-## Summary
-
-| Task           | Command                         |
-| -------------- | ------------------------------- |
-| Install Docker | `sudo apt install docker.io -y` |
-| Start Docker   | `sudo systemctl start docker`   |
-| Enable on Boot | `sudo systemctl enable docker`  |
-| Test Install   | `docker run hello-world`        |
-
-This method is simple and quick for Ubuntu users who don’t need the latest Docker version. For advanced features, use the full installation method with Docker’s official repo.
+**Personal run open.** Capture the four lines on your own VM. Explain which check you would investigate first if only Compose failed. Hide usernames and machine names. Then try the [container exercise](https://github.com/rubak714/Know-about-Docker).
 
 
-# Full-Docker Installation
+## 🙋 Who did what
 
-### Step 1: Update your system
-
-```bash
-sudo apt update
-sudo apt upgrade -y
-```
-apt update: Refreshes the list of available packages and versions.
-apt upgrade -y: Installs the latest versions of installed packages.
-
-### Step 2: Install required packages
-
-```bash
-sudo apt install apt-transport-https ca-certificates curl software-properties-common -y
-```
-These packages allow your system to securely fetch Docker from an HTTPS source:
-
-apt-transport-https: Enables APT to use HTTPS.
-ca-certificates: Ensures secure server communications.
-curl: For downloading Docker’s GPG key.
-software-properties-common: Adds tools to manage software sources.
-
-### Step 3: Add Docker’s GPG key
-
-```bash
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
-sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-```
-Downloads Docker’s public GPG key (curl -fsSL).
-Converts it into a trusted format for APT (gpg --dearmor).
-
-### Step 4: Add the Docker repository
-
-```bash
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] \
-https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | \
-sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-```
-Adds Docker’s stable software source for your specific Ubuntu version (e.g., jammy, focal).
-Uses the GPG key added earlier for secure verification.
-
-### Step 5: Install Docker Engine
-
-```bash
-sudo apt update
-sudo apt install docker-ce docker-ce-cli containerd.io -y
-```
-docker-ce: Community Edition of Docker Engine.
-docker-ce-cli: Command-line interface.
-containerd.io: Runtime backend Docker relies on.
-
-### Step 6: Check Docker installation
-
-```bash
-docker --version
-```
-
-You should see output like: `Docker version 20.10.x, build xxxx`
-
-### Step 7: Run Docker without sudo (Optional but Recommended)
-
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
-Adds user to the docker group so you don’t need sudo every time.
-newgrp docker: applies group membership changes instantly.
-
-Then try:
-
-```bash
-docker run hello-world
-```
-
-If you see a welcome message from Docker, everything is working!
-
----
-
-You're now ready to install Jenkins using Docker or run any containerized application.
+<table>
+<tr><th width="220" align="left">Who</th><th width="620" align="left">Contribution</th></tr>
+<tr><td>Rubaiya Kabir Pranti</td><td>Human project lead. Chose the learning goal and the scope, owns the decisions and analysis, and will add her own run evidence.</td></tr>
+<tr><td>Claude</td><td>AI assistant on earlier portfolio work and the reference writing style. No specific code in this update is attributed to Claude.</td></tr>
+<tr><td>OpenAI Codex</td><td>AI assistant for the technical changes, tests, documentation and automated checks in this revision.</td></tr>
+</table>
